@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>La libertad y sus límites — Interactivo</title>
+  <style>
+    :root{--bg:#f6f7fb;--card:#ffffff;--accent:#2b6cb0;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:#111;margin:0;padding:24px;}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(22,28,37,0.06)}
+    .question{font-weight:600;margin-bottom:12px}
+    .options{display:flex;flex-direction:column;gap:10px}
+    button.opt{padding:12px 14px;border-radius:10px;border:1px solid #e6e9ef;background:transparent;text-align:left;cursor:pointer}
+    button.opt:hover{box-shadow:0 6px 18px rgba(43,108,176,0.08);transform:translateY(-2px)}
+    .path{margin-top:12px;padding:12px;border-radius:10px;background:#f3f6fb;color:#0b3a66}
+    .history{font-size:13px;color:var(--muted);margin-top:10px}
+    .footer-actions{display:flex;gap:8px;margin-top:12px}
+    .btn-primary{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid #e6e9ef;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .node-title{font-weight:700}
+    .explain{margin-top:10px;color:#243b53}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:18px;text-align:center;font-size:13px;color:var(--muted)}
+    @media (max-width:920px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="card" style="display:inline-block;padding:12px;border-radius:10px;margin-right:8px">🧭</div>
+      <div>
+        <h1>La libertad y sus límites — Interactivo</h1>
+        <p class="lead">Simula decisiones del equipo en 4 actividades. Haz clic en opciones para ver consecuencias.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main class="card">
+        <div id="stage"></div>
+      </main>
+
+      <aside class="card">
+        <div class="node-title">Progreso & Ruta</div>
+        <div id="breadcrumb" class="small" style="margin-top:10px">Comenzar</div>
+        <div id="pathBox" class="path" style="display:none"></div>
+        <div class="history">Historial de elecciones:</div>
+        <ul id="historyList" style="padding-left:18px;margin-top:8px"></ul>
+        <div style="margin-top:12px" class="small">Consejos: Usa el botón "Reiniciar" para empezar de nuevo.</div>
+        <div class="footer-actions">
+          <button id="restart" class="btn-ghost">Reiniciar</button>
+          <button id="export" class="btn-primary">Exportar ruta</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Diseñado para ser embebido en Canva (usar como iframe). Código libre para adaptar.</footer>
+  </div>
+
+<script>
+const stages = {
+  start: {
+    title: 'Actividad 1: ¿Qué tipo de datos usar?',
+    question: '¿Qué nivel de datos te parece éticamente aceptable usar en un proyecto social de IA?',
+    options: [
+      {id:'A1',label:'Solo datos anónimos y no sensibles.',next:'explain_clarity',note:'Desbloquea explicación sobre claridad del entendimiento (Descartes).'},
+      {id:'B1',label:'Datos sensibles si se justifica el impacto social.',next:'explain_will',note:'Desbloquea reflexión sobre voluntad ampliada y riesgo de error.'},
+      {id:'C1',label:'Lo que pida la empresa, sin cuestionarlo.',next:'warn_pressure',note:'Desbloquea advertencia sobre presión externa y falsa libertad.'}
+    ]
+  },
+  explain_clarity: {
+    title:'Ruta: Entendimiento y claridad',
+    question:'Interpretación cartesiana: ¿Detenerse a clarificar antes de actuar?',
+    options:[
+      {id:'A2',label:'Sí — detenerse hasta lograr claridad.',next:'vote_simulation',note:'Prioriza el entendimiento.'},
+      {id:'B2',label:'No — avanzar con condiciones.',next:'vote_simulation',note:'Buscar compromiso práctico.'}
+    ],
+    explain:'Según Descartes, el error surge cuando la voluntad afirma sin la claridad del entendimiento. Esta ruta favorece prudencia.'
+  },
+  explain_will: {
+    title:'Ruta: Voluntad y decisión',
+    question:'¿Priorizar la acción aun con información incompleta?',
+    options:[
+      {id:'A3',label:'Sí — aprovechar la oportunidad.',next:'vote_simulation',note:'Libertad como capacidad de elegir.'},
+      {id:'B3',label:'No — pedir más límites y controles.',next:'vote_simulation',note:'Mitigar riesgos.'}
+    ],
+    explain:'La voluntad es amplia, pero puede llevar al error si se adelanta al entendimiento. ¿Qué riesgo estás dispuesto a asumir?'
+  },
+  warn_pressure: {
+    title:'Ruta: Presión externa',
+    question:'¿Cómo responder ante la presión de la empresa?',
+    options:[
+      {id:'A4',label:'Ceder para presentar demo.',next:'vote_simulation',note:'Riesgo de comprometer libertad.'},
+      {id:'B4',label:'Negociar condiciones éticas.',next:'vote_simulation',note:'Buscar autonomía.'}
+    ],
+    explain:'Ceder puede ser práctico pero implica límites a la libertad. Negociar es opción para mantener control ético.'
+  },
+  vote_simulation: {
+    title:'Actividad 4: Votación final simulada',
+    question:'¿Incluirías datos sensibles en el prototipo final?',
+    options:[
+      {id:'V1',label:'Sí, con condiciones éticas claras.',next:'consequence_conditions',note:'Se establece límites estrictos.'},
+      {id:'V2',label:'No, porque el riesgo ético es demasiado alto.',next:'consequence_no',note:'Equipo defiende postura.'},
+      {id:'V3',label:'Sí, sin condiciones.',next:'consequence_unchecked',note:'Proyecto avanza con dilemas.'}
+    ]
+  },
+  consequence_conditions:{title:'Consecuencia: Condiciones éticas', question:'Resultado', text:'El equipo acuerda incluir datos solo con protocolos estrictos: consentimiento informado, minimización, y revisión externa. La demo se realiza con datos sintéticos y muestras controladas.'},
+  consequence_no:{title:'Consecuencia: Rechazo', question:'Resultado', text:'El equipo rechaza datos sensibles. La empresa muestra desacuerdo pero el grupo prioriza la ética; se busca financiamiento alternativo.'},
+  consequence_unchecked:{title:'Consecuencia: Riesgos futuros', question:'Resultado', text:'Se incluye todo sin condiciones. La demo impresiona, pero surgen problemas legales y dilemas éticos más adelante.'}
+};
+
+let history = [];
+let current = 'start';
+
+function renderStage(key){
+  const s = stages[key];
+  const stageEl = document.getElementById('stage');
+  current = key;
+  document.getElementById('breadcrumb').textContent = history.length? history.map(h=>h.label).join(' → ') : 'Inicio';
+  const pathBox = document.getElementById('pathBox');
+  if(history.length) { pathBox.style.display='block'; pathBox.textContent = 'Ruta actual: ' + history.map(h=>h.label).join(' → ')} else { pathBox.style.display='none'; }
+
+  let html = `<div class="node-title">${s.title}</div>`;
+  if(s.question) html += `<div class="question">${s.question}</div>`;
+  if(s.explain) html += `<div class="explain">${s.explain}</div>`;
+  if(s.options){
+    html += '<div class="options">';
+    s.options.forEach(opt=>{
+      html += `<button class="opt" data-next="${opt.next}" data-id="${opt.id}" data-label="${opt.label}">
+                <div style="font-weight:600">${opt.label}</div>
+                <div class="small">${opt.note}</div>
+              </button>`;
+    });
+    html += '</div>';
+  }
+  if(s.text){
+    html += `<div style="margin-top:12px;padding:12px;border-radius:8px;background:#eef6ff">${s.text}</div>`;
+  }
+  html += `<div style="margin-top:14px" class="small">Estado: ${key}</div>`;
+  stageEl.innerHTML = html;
+
+  Array.from(stageEl.querySelectorAll('button.opt')).forEach(btn=>btn.addEventListener('click', onChoose));
+}
+
+function onChoose(e){
+  const btn = e.currentTarget;
+  const next = btn.dataset.next;
+  const id = btn.dataset.id;
+  const label = btn.dataset.label;
+  history.push({id,label});
+  updateHistoryUI();
+  if(next in stages){
+    renderStage(next);
+  } else {
+    renderStage(next);
+  }
+}
+
+function updateHistoryUI(){
+  const ul = document.getElementById('historyList'); ul.innerHTML='';
+  history.forEach((h,i)=>{ const li = document.createElement('li'); li.textContent = `${i+1}. ${h.label}`; ul.appendChild(li)});
+  document.getElementById('breadcrumb').textContent = history.length? history.map(h=>h.id).join(' → '):'Inicio';
+}
+
+document.getElementById('restart').addEventListener('click', ()=>{ history=[]; updateHistoryUI(); renderStage('start'); });
+
+document.getElementById('export').addEventListener('click', ()=>{
+  const data = {history,final:current,generatedAt:new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='ruta_decision.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+renderStage('start');
+</script>
+</body>
+</html>
